@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PublicGuestForms } from "@/components/public-guest-forms";
+import { CopyGiftAccount } from "@/components/copy-gift-account";
+import { createClient } from "@/lib/supabase/server";
 import { getPublicInvitation, getPublicWishes, text, type Row } from "@/lib/data";
 
 export default async function PublicInvitationPage({
@@ -19,6 +21,13 @@ export default async function PublicInvitationPage({
   if (!invitation) notFound();
 
   const publicWishes = await getPublicWishes(String(invitation.id));
+  const supabase = await createClient();
+  const { data: giftAccounts, error: giftError } = await supabase
+    .from("gift_accounts")
+    .select("id, bank_name, account_number, account_holder")
+    .eq("invitation_id", String(invitation.id))
+    .order("sort_order", { ascending: true });
+  if (giftError) throw new Error(`Could not load gift accounts: ${giftError.message}`);
   const events = invitation.events;
   const gallery = invitation.gallery;
   const couple = `${text(invitation, "bride_name")} & ${text(invitation, "groom_name")}`;
@@ -42,6 +51,24 @@ export default async function PublicInvitationPage({
         const imageUrl = text(image, "image_url");
         return <div key={String(image.id ?? index)} className="public-gallery-item"><div role="img" aria-label={text(image, "caption") || "Foto pasangan"} style={imageUrl ? { backgroundImage: `url("${imageUrl.replace(/["\\]/g, "")}")` } : undefined} /><span>{text(image, "caption")}</span></div>;
       })}</div></section>}
+
+      {giftAccounts && giftAccounts.length > 0 && (
+        <section className="invitation-gifts">
+          <p className="eyebrow">TANDA KASIH</p>
+          <h2>Amplop digital</h2>
+          <p>Doa dan kehadiran Anda adalah hadiah terindah bagi kami.</p>
+          <div className="gift-account-grid">
+            {giftAccounts.map((account) => (
+              <article key={String(account.id)}>
+                <span>{String(account.bank_name)}</span>
+                <h3>{String(account.account_number)}</h3>
+                <p>Atas nama {String(account.account_holder)}</p>
+                <CopyGiftAccount accountNumber={String(account.account_number)} />
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="guestbook-section"><PublicGuestForms invitationId={String(invitation.id)} invitationToken={invitationToken} slug={slug}><div className="wish-list">{publicWishes.map((wish, index) => <Wish key={String(wish.id ?? index)} wish={wish} />)}</div></PublicGuestForms></section>
       <footer className="site-footer"><Link href="/" className="wordmark">LOCOSION<span>STUDIO</span></Link><small>DIBUAT DENGAN CINTA · © 2026 LOCOSION STUDIO</small></footer>

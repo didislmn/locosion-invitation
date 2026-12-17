@@ -371,3 +371,68 @@ td strong { color: var(--ink); font-weight: 500; }
   .customer-intro-panel h2 { font-size: 29px; }
   .customer-invitations { padding: 16px 13px; }
 }
+
+/* Digital Gift / Amplop Digital */
+.invitation-gifts {
+  padding: 90px clamp(24px, 10vw, 150px);
+  background: #f3f1ea;
+  text-align: center;
+}
+
+.invitation-gifts h2 {
+  margin: 15px 0;
+  font-family: var(--font-display);
+  font-size: clamp(37px, 5vw, 58px);
+  font-weight: 400;
+  letter-spacing: -.03em;
+}
+
+.invitation-gifts > p:not(.eyebrow) {
+  color: #77746b;
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.gift-account-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  max-width: 850px;
+  margin: 35px auto 0;
+}
+
+.gift-account-grid article {
+  padding: 32px 22px;
+  border: 1px solid #d9d4c8;
+  background: #fbfaf6;
+}
+
+.gift-account-grid article > span {
+  color: #877b60;
+  font-size: 11px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.gift-account-grid h3 {
+  margin: 17px 0 8px;
+  font-size: clamp(20px, 3vw, 27px);
+  font-weight: 500;
+  letter-spacing: .04em;
+}
+
+.gift-account-grid article > p {
+  margin: 0 0 22px;
+  color: #77746b;
+  font-size: 11px;
+}
+
+@media (max-width: 640px) {
+  .invitation-gifts {
+    padding: 65px 22px;
+  }
+
+  .gift-account-grid {
+    grid-template-columns: 1fr;
+  }
+}

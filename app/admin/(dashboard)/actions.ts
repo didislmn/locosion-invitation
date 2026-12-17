@@ -303,3 +303,76 @@ export async function saveTemplate(formData: FormData) {
   revalidatePath("/admin/templates");
   revalidatePath("/templates");
 }
+export async function addGiftAccount(formData: FormData) {
+  await requireAdmin();
+
+  const invitationId = field(formData, "invitation_id", 100);
+  const bankName = field(formData, "bank_name", 80);
+  const accountNumber = field(formData, "account_number", 40);
+  const accountHolder = field(formData, "account_holder", 120);
+
+  if (!invitationId || !bankName || !accountNumber || !accountHolder) {
+    throw new Error("Lengkapi semua informasi rekening.");
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("gift_accounts").insert({
+    invitation_id: invitationId,
+    bank_name: bankName,
+    account_number: accountNumber,
+    account_holder: accountHolder,
+  });
+
+  if (error) throw new Error(`Gagal menambahkan rekening: ${error.message}`);
+  revalidatePath(`/admin/invitations/${invitationId}`);
+  revalidatePath(`/i/${field(formData, "slug", 90)}`);
+}
+
+export async function updateGiftAccount(formData: FormData) {
+  await requireAdmin();
+
+  const invitationId = field(formData, "invitation_id", 100);
+  const accountId = field(formData, "account_id", 100);
+  const bankName = field(formData, "bank_name", 80);
+  const accountNumber = field(formData, "account_number", 40);
+  const accountHolder = field(formData, "account_holder", 120);
+
+  if (!invitationId || !accountId || !bankName || !accountNumber || !accountHolder) {
+    throw new Error("Lengkapi semua informasi rekening.");
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("gift_accounts")
+    .update({ bank_name: bankName, account_number: accountNumber, account_holder: accountHolder })
+    .eq("id", accountId)
+    .eq("invitation_id", invitationId)
+    .select("id")
+    .maybeSingle();
+
+  if (error) throw new Error(`Gagal mengubah rekening: ${error.message}`);
+  if (!data) throw new Error("Rekening tidak ditemukan.");
+  revalidatePath(`/admin/invitations/${invitationId}`);
+}
+
+export async function deleteGiftAccount(formData: FormData) {
+  await requireAdmin();
+
+  const invitationId = field(formData, "invitation_id", 100);
+  const accountId = field(formData, "account_id", 100);
+
+  if (!invitationId || !accountId) throw new Error("Data rekening tidak lengkap.");
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("gift_accounts")
+    .delete()
+    .eq("id", accountId)
+    .eq("invitation_id", invitationId)
+    .select("id")
+    .maybeSingle();
+
+  if (error) throw new Error(`Gagal menghapus rekening: ${error.message}`);
+  if (!data) throw new Error("Rekening tidak ditemukan.");
+  revalidatePath(`/admin/invitations/${invitationId}`);
+}

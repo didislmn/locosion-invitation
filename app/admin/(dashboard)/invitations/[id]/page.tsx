@@ -7,14 +7,14 @@ import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { buildPrivateRsvpPath } from "@/lib/guest-tokens";
 import { CopyRsvpLink } from "@/components/copy-rsvp-link";
-import { addGalleryImage, addInvitationGuest, saveEvent, saveInvitation, updateInvitationGuest } from "../../actions";
+import { addGalleryImage, addGiftAccount, addInvitationGuest, deleteGiftAccount, saveEvent, saveInvitation, updateGiftAccount, updateInvitationGuest } from "../../actions";
 import { isInvitationMediaObjectPath, mediaReferenceLabel } from "@/lib/media-reference";
 
 export default async function EditInvitationPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   await requireAdmin();
   const supabase = await createClient();
-  const [invitations, templates, events, gallery, guestResult] = await Promise.all([
+  const [invitations, templates, events, gallery, guestResult, giftAccountResult] = await Promise.all([
     getRows("invitations"),
     getRows("templates"),
     getRows("events", { order: "start_at", ascending: true }),
@@ -24,14 +24,17 @@ export default async function EditInvitationPage({ params }: { params: Promise<{
       .select("id, invitation_id, name, phone, invitation_token")
       .eq("invitation_id", id)
       .order("name", { ascending: true }),
+    supabase.from("gift_accounts").select("id, invitation_id, bank_name, account_number, account_holder").eq("invitation_id", id).order("sort_order", { ascending: true }),
   ]);
   if (guestResult.error) throw new Error(`Could not load invitation guests: ${guestResult.error.message}`);
+  if (giftAccountResult.error) throw new Error(`Could not load gift accounts: ${giftAccountResult.error.message}`);
   const invitation = invitations.find((item) => String(item.id) === id);
   if (!invitation) notFound();
 
   const invitationEvents = events.filter((event) => String(event.invitation_id) === id);
   const invitationGallery = gallery.filter((item) => String(item.invitation_id) === id);
   const guests = guestResult.data ?? [];
+  const giftAccounts = giftAccountResult.data ?? [];
   const slug = text(invitation, "slug");
   return (
     <>
@@ -82,6 +85,44 @@ export default async function EditInvitationPage({ params }: { params: Promise<{
             <label>Caption<input name="caption" maxLength={180} /></label>
             <button className="button button-light">＋ Tambahkan ke galeri</button>
           </form>
+        </section>
+
+        <section className="panel">
+          <div className="panel-heading">
+            <div><p className="eyebrow">AMPLop DIGITAL</p><h2>Rekening hadiah</h2></div>
+            <span className="status-pill">{giftAccounts.length} rekening</span>
+          </div>
+          <form action={addGiftAccount} className="editor-form compact-form">
+            <input type="hidden" name="invitation_id" value={id} />
+            <input type="hidden" name="slug" value={slug} />
+            <div className="form-grid">
+              <label>Nama bank / e-wallet<input name="bank_name" placeholder="BCA, BRI, Mandiri..." required maxLength={80} /></label>
+              <label>Nomor rekening<input name="account_number" required maxLength={40} /></label>
+            </div>
+            <label>Nama pemilik rekening<input name="account_holder" required maxLength={120} /></label>
+            <button className="button button-light">＋ Tambahkan rekening</button>
+          </form>
+          {giftAccounts.length > 0 ? (
+            <div className="gallery-list">
+              {giftAccounts.map((account) => (
+                <div className="gallery-row" key={String(account.id)}>
+                  <form action={updateGiftAccount} className="editor-form compact-form">
+                    <input type="hidden" name="invitation_id" value={id} />
+                    <input type="hidden" name="account_id" value={String(account.id)} />
+                    <label>Bank / e-wallet<input name="bank_name" defaultValue={String(account.bank_name)} required maxLength={80} /></label>
+                    <label>Nomor rekening<input name="account_number" defaultValue={String(account.account_number)} required maxLength={40} /></label>
+                    <label>Nama pemilik<input name="account_holder" defaultValue={String(account.account_holder)} required maxLength={120} /></label>
+                    <button className="table-action">Simpan perubahan</button>
+                  </form>
+                  <form action={deleteGiftAccount}>
+                    <input type="hidden" name="invitation_id" value={id} />
+                    <input type="hidden" name="account_id" value={String(account.id)} />
+                    <button className="table-action" type="submit">Hapus rekening</button>
+                  </form>
+                </div>
+              ))}
+            </div>
+          ) : <p className="empty-note">Belum ada rekening hadiah.</p>}
         </section>
 
         <section className="panel">
